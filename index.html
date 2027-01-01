@@ -1,7 +1,7 @@
 <!doctype html><html lang="en"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><title>Trail Ledger</title>
 <style>body{margin:0;font:14px system-ui;background:#182e2a;color:white}header{display:flex;align-items:center;padding:0 4%;height:54px;gap:18px}small{margin-left:auto}iframe{width:100%;height:calc(100dvh - 54px);border:0;background:white;display:block}a{color:white}</style>
-<header><strong>Jarvis</strong><small id="msg">Separate backup · browser storage</small><a download="offline.html" href="./">Download</a></header>
+<header><strong>Jarvis</strong><small id="msg">Saved in this browser</small><a download="offline.html" href="./">Download</a></header>
 <iframe title="Application" sandbox="allow-scripts allow-forms allow-modals" referrerpolicy="no-referrer"></iframe>
 <script>
 const frame=document.querySelector('iframe'),statusLine=document.querySelector('#msg'),key='jarvis-backup-649f43bea802c10eacd7'
@@ -11,7 +11,7 @@ try {saved=JSON.parse(localStorage.getItem(key)||'{}')} catch {statusLine.textCo
 const policy="<meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'\">"
 window.addEventListener('message',e=>{
  if(e.source!==frame.contentWindow||e.origin!=='null'||e.data?.action!=='save')return
- try{localStorage.setItem(key,JSON.stringify(e.data.data));statusLine.textContent='Backup saved in this browser'}
+ try{localStorage.setItem(key,JSON.stringify(e.data.data));statusLine.textContent='Saved in this browser'}
  catch{statusLine.textContent='Unable to save in this browser'}
 })
 frame.srcdoc='<!doctype html>'+policy+'<script>window.__state='+JSON.stringify(saved).replaceAll('<','\\u003c')+';<'+ '/script>'+source
