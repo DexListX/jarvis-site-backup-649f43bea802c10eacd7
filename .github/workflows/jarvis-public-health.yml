@@ -1,0 +1,48 @@
+name: Jarvis public app check
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '17 9 * * *'
+permissions: {}
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Compare Pages and cloud with the published app
+        shell: python
+        run: |
+          import hashlib, json, os, re, time, urllib.request
+          repo = os.environ['GITHUB_REPOSITORY']
+          owner, name = repo.split('/')
+          project = re.fullmatch('jarvis-site-(?:backup|live)-([a-f0-9]{20})', name)[1]
+          sha = os.environ['GITHUB_SHA']
+          pages = 'https://' + owner.lower() + '.github.io/' + name + '/'
+          source = 'https://raw.githubusercontent.com/' + repo + '/' + sha + '/'
+          cloud = 'https://jarvis-live-dexlistx.neov2.chatgpt.site'
+          def read(url):
+              with urllib.request.urlopen(url, timeout=12) as r:
+                  data = r.read(2000001)
+                  if r.status != 200 or r.geturl() != url or not 0 < len(data) <= 2000000:
+                      raise ValueError('Unexpected public response')
+                  return data
+          def verify():
+              for file in ('jarvis-offline.js', 'index.html'):
+                  expected = read(source + file)
+                  if read(pages + file + '?revision=' + sha) != expected:
+                      raise ValueError('Pages does not match ' + file)
+              app = json.loads(read(cloud + '/api/apps/' + project + '?project=1'))
+              ident = hashlib.sha256(app['app'].encode()).hexdigest()[:20]
+              if ident != app['id'] or b'jarvis-backup-' + ident.encode() not in expected:
+                  raise ValueError('Cloud and Pages builds differ')
+              if b'<html' not in read(cloud + '/?project=' + project).lower():
+                  raise ValueError('Cloud landing page missing')
+              print('Verified cloud project, Pages HTML and offline script for', sha)
+          for attempt in range(3):
+              try:
+                  verify()
+                  break
+              except (OSError, ValueError):
+                  if attempt == 2:
+                      raise
+                  time.sleep(12)
